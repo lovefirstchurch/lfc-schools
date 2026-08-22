@@ -64,7 +64,7 @@
     <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
       <div>
         <h1 class="text-sm font-semibold tracking-tight uppercase text-zinc-900">lfc-schools</h1>
-        <p class="text-xs text-zinc-400 mt-0.5" id="statsCount">Connecting...</p>
+        <p class="text-xs text-zinc-400 mt-0.5" id="statsCount">Connecting to VPS...</p>
       </div>
       <button 
         onclick="openAddModal()" 
@@ -184,7 +184,7 @@
 
         <div class="flex gap-2 pt-3 border-t border-zinc-100">
           <button type="button" onclick="closeAddModal()" class="flex-1 py-1.5 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 rounded-md transition">Cancel</button>
-          <button type="submit" id="saveBtn" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow-sm transition">Save</button>
+          <button type="submit" id="saveBtn" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow-sm transition">Save to VPS</button>
         </div>
       </form>
     </div>
@@ -196,14 +196,12 @@
 
   <script>
     // ----------------------------------------------------
-    // SUPABASE VPS (Dokploy) CONFIGURATION
+    // SUPABASE VPS (Dokploy) LIVE CONNECTION
     // ----------------------------------------------------
-    const SUPABASE_URL = 'https://api.your-dokploy-domain.com'; // Replace with your Dokploy URL
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';        // Replace with your anon key
+    const SUPABASE_URL = 'https://supabase-178-105-184-157.sslip.io';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODcwOTY5NTEsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.qYSM4VVccMJVFEoVpw5mPF2g1Q4TCu-YXLoImjVSh6w';
 
-    const supabase = (SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY')
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let schools = [];
     let markerLookup = {};
@@ -223,43 +221,23 @@
     });
     map.addLayer(markerCluster);
 
-    // 2. FETCH FROM SUPABASE / LOCALSTORAGE FALLBACK
+    // 2. FETCH FROM SUPABASE ON VPS
     async function fetchSchools() {
       document.getElementById('statsCount').innerText = 'Syncing...';
       
-      if (supabase) {
-        try {
-          const { data, error } = await supabase
-            .from('schools')
-            .select('*')
-            .order('name', { ascending: true });
+      try {
+        const { data, error } = await supabase
+          .from('schools')
+          .select('*')
+          .order('name', { ascending: true });
 
-          if (error) throw error;
-          schools = data || [];
-          render();
-          return;
-        } catch (err) {
-          console.warn('Supabase fetch failed, checking local state:', err);
-        }
+        if (error) throw error;
+        schools = data || [];
+        render();
+      } catch (err) {
+        console.error('Supabase fetch failed:', err);
+        document.getElementById('statsCount').innerText = 'Error syncing with VPS';
       }
-
-      // Local fallback if credentials are not yet entered
-      const local = localStorage.getItem('lfc_schools_data');
-      if (local) {
-        schools = JSON.parse(local);
-      } else {
-        // Fallback default set from initial CSV
-        schools = [
-          { id: '1', name: 'Achimota School', area: 'Achimota', latitude: 5.6282, longitude: -0.2127, visited: true, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false },
-          { id: '2', name: 'Presec Legon', area: 'Legon', latitude: 5.6626, longitude: -0.1763, visited: true, regular_visitor: true, has_living_waters_singers: true, has_living_waters_dancers: false },
-          { id: '3', name: 'West Africa SHS', area: 'Adenta', latitude: 5.7057, longitude: -0.1736, visited: true, regular_visitor: true, has_living_waters_singers: false, has_living_waters_dancers: true },
-          { id: '4', name: 'Accra Academy High School', area: 'Kaneshie', latitude: 5.5715, longitude: -0.2438, visited: true, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false },
-          { id: '5', name: 'Holy Trinity Cathedral SHS', area: 'High Street', latitude: 5.5414, longitude: -0.2059, visited: false, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false },
-          { id: '6', name: 'Tema SHS', area: 'Tema', latitude: 5.6536, longitude: 0.0257, visited: false, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false }
-        ];
-        localStorage.setItem('lfc_schools_data', JSON.stringify(schools));
-      }
-      render();
     }
 
     // 3. RENDER MARKERS & MINIMALIST LIST
@@ -269,7 +247,7 @@
       const listEl = document.getElementById('schoolsList');
       listEl.innerHTML = '';
 
-      document.getElementById('statsCount').innerText = `${filtered.length} locations`;
+      document.getElementById('statsCount').innerText = `${filtered.length} locations mapped`;
 
       filtered.forEach(school => {
         // Minimal Color Scheme: Blue for visited/regular, Pitch Black for unvisited
@@ -287,13 +265,14 @@
         const popupContent = `
           <div class="space-y-1">
             <p class="font-medium text-xs text-white">${school.name}</p>
-            <p class="text-[11px] text-zinc-400">${school.area || 'Location'}</p>
+            <p class="text-[11px] text-zinc-400">${school.area || 'Greater Accra / Eastern'}</p>
             <div class="flex items-center gap-1.5 pt-1">
               ${school.visited ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">VISITED</span>' : ''}
               ${school.regular_visitor ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">REGULAR</span>' : ''}
               ${school.has_living_waters_singers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">SINGERS</span>' : ''}
               ${school.has_living_waters_dancers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">DANCERS</span>' : ''}
             </div>
+            <p class="text-[10px] text-zinc-500 font-mono mt-1">${school.latitude.toFixed(4)}, ${school.longitude.toFixed(4)}</p>
           </div>
         `;
         marker.bindPopup(popupContent, { className: 'custom-popup', closeButton: false });
@@ -359,7 +338,7 @@
     function openAddModal() { document.getElementById('addModal').classList.remove('hidden'); }
     function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
 
-    // 6. SAVE RECORD
+    // 6. SAVE RECORD DIRECTLY TO VPS DATABASE
     async function handleFormSubmit(e) {
       e.preventDefault();
       const saveBtn = document.getElementById('saveBtn');
@@ -367,7 +346,6 @@
       saveBtn.disabled = true;
 
       const newRecord = {
-        id: crypto.randomUUID(),
         name: document.getElementById('formName').value,
         area: document.getElementById('formArea').value || null,
         latitude: parseFloat(document.getElementById('formLat').value),
@@ -378,25 +356,23 @@
         has_living_waters_dancers: document.getElementById('formDancers').checked
       };
 
-      if (supabase) {
-        try {
-          const { data, error } = await supabase.from('schools').insert([newRecord]).select();
-          if (error) throw error;
-          if (data && data[0]) newRecord.id = data[0].id;
-        } catch (err) {
-          alert('Supabase error: ' + err.message);
+      try {
+        const { data, error } = await supabase.from('schools').insert([newRecord]).select();
+        if (error) throw error;
+        
+        if (data && data[0]) {
+          schools.unshift(data[0]);
+          render();
+          focusSchool(data[0].id, data[0].latitude, data[0].longitude);
         }
+        closeAddModal();
+        e.target.reset();
+      } catch (err) {
+        alert('Supabase error: ' + err.message);
+      } finally {
+        saveBtn.innerText = 'Save to VPS';
+        saveBtn.disabled = false;
       }
-
-      schools.unshift(newRecord);
-      localStorage.setItem('lfc_schools_data', JSON.stringify(schools));
-      closeAddModal();
-      render();
-      focusSchool(newRecord.id, newRecord.latitude, newRecord.longitude);
-      
-      saveBtn.innerText = 'Save';
-      saveBtn.disabled = false;
-      e.target.reset();
     }
 
     fetchSchools();
