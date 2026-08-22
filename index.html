@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>lfc-schools</title>
+  <title>LFC Schools — Outreach Map</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Minimalist SVG Favicon -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📍</text></svg>">
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="logo.png">
 
   <!-- Leaflet CSS & MarkerCluster CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -17,35 +17,73 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
     #map { height: 100vh; width: 100%; z-index: 10; }
     
     /* Clean Leaflet Popup Minimalist Styles */
     .custom-popup .leaflet-popup-content-wrapper {
-      background: #000000;
+      background: #09090b;
       color: #ffffff;
-      border-radius: 8px;
+      border: 1px solid #27272a;
+      border-radius: 12px;
       padding: 0;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      box-shadow: 0 16px 32px rgba(0,0,0,0.4);
     }
     .custom-popup .leaflet-popup-tip {
-      background: #000000;
+      background: #09090b;
     }
     .custom-popup .leaflet-popup-content {
-      margin: 12px 14px;
+      margin: 14px 16px;
       line-height: 1.4;
     }
 
     /* Minimalist Cluster Styling */
     .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
-      background-color: rgba(15, 23, 42, 0.2);
+      background-color: rgba(9, 9, 11, 0.3);
+      border-radius: 50%;
     }
     .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
-      background-color: #0f172a;
+      background-color: #09090b;
       color: #ffffff;
-      font-weight: 500;
+      font-weight: 700;
       font-size: 11px;
+      border: 2px solid #3b82f6;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+      border-radius: 50%;
+    }
+
+    /* Custom LFC Logo Map Markers */
+    .lfc-map-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background-color: #09090b;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 4px;
+    }
+    .lfc-map-marker:hover {
+      transform: scale(1.25);
+      z-index: 1000 !important;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    }
+    .lfc-map-marker.visited {
+      border: 2.5px solid #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.35), 0 3px 12px rgba(0,0,0,0.5);
+    }
+    .lfc-map-marker.unvisited {
+      border: 2px solid #ffffff;
+    }
+    .lfc-map-marker img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
     }
 
     /* Scrollbar */
@@ -58,17 +96,22 @@
 <body class="flex h-screen w-screen overflow-hidden bg-white text-zinc-900 antialiased selection:bg-blue-600 selection:text-white">
 
   <!-- SIDEBAR -->
-  <aside class="w-80 lg:w-96 bg-white border-r border-zinc-200 flex flex-col z-20">
+  <aside class="w-80 lg:w-96 bg-white border-r border-zinc-200 flex flex-col z-20 shadow-sm">
     
     <!-- Top Header -->
     <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
-      <div>
-        <h1 class="text-sm font-semibold tracking-tight uppercase text-zinc-900">lfc-schools</h1>
-        <p class="text-xs text-zinc-400 mt-0.5" id="statsCount">Connecting to VPS...</p>
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-zinc-950 p-1 flex items-center justify-center border border-zinc-800 shadow-sm">
+          <img src="logo.png" alt="LFC Logo" class="w-6 h-6 object-contain" />
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-wide uppercase text-zinc-900">lfc-schools</h1>
+          <p class="text-[11px] text-zinc-400 font-medium" id="statsCount">Connecting to VPS...</p>
+        </div>
       </div>
       <button 
         onclick="openAddModal()" 
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-zinc-800 text-white text-xs font-medium rounded-md transition duration-150 shadow-sm"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 hover:bg-black text-white text-xs font-medium rounded-lg transition duration-150 shadow-sm"
       >
         <svg class="w-3.5 h-3.5 stroke-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path></svg>
         Add
@@ -112,12 +155,22 @@
       </div>
 
       <!-- Minimal Legend & Reload -->
-      <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+      <div class="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
         <div class="flex items-center gap-3">
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Visited</span>
-          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zinc-900"></span> Unvisited</span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-zinc-950 border border-blue-500 flex items-center justify-center p-0.5 shadow-sm">
+              <img src="logo.png" class="w-2.5 h-2.5 object-contain" />
+            </span>
+            Visited
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-full bg-zinc-950 border border-white flex items-center justify-center p-0.5 shadow-sm">
+              <img src="logo.png" class="w-2.5 h-2.5 object-contain" />
+            </span>
+            Unvisited
+          </span>
         </div>
-        <button onclick="fetchSchools()" class="text-zinc-500 hover:text-blue-600 font-medium transition">Refresh</button>
+        <button onclick="fetchSchools()" class="text-zinc-500 hover:text-blue-600 font-semibold transition">Refresh</button>
       </div>
     </div>
 
@@ -132,16 +185,17 @@
     <div id="map"></div>
 
     <!-- Floating Minimal Notice -->
-    <div class="absolute bottom-5 right-5 z-20 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-md border border-zinc-200 shadow-sm text-[11px] text-zinc-500 pointer-events-none">
+    <div class="absolute bottom-5 right-5 z-20 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-lg border border-zinc-200 shadow-md text-[11px] font-medium text-zinc-600 pointer-events-none flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
       Click map to add coordinates
     </div>
   </main>
 
   <!-- MINIMAL ADD SCHOOL MODAL -->
   <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-lg border border-zinc-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+    <div class="bg-white w-full max-w-sm rounded-xl border border-zinc-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
       <div class="px-5 py-3.5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50">
-        <h3 class="font-medium text-xs tracking-tight uppercase text-zinc-800">Add School</h3>
+        <h3 class="font-bold text-xs tracking-tight uppercase text-zinc-800">Add School</h3>
         <button onclick="closeAddModal()" class="text-zinc-400 hover:text-zinc-700 text-sm leading-none">&times;</button>
       </div>
 
@@ -219,7 +273,7 @@
     });
     map.addLayer(markerCluster);
 
-    // 2. FETCH DIRECTLY FROM VPS REST API (100% Reliable & Fast)
+    // 2. FETCH DIRECTLY FROM VPS REST API
     async function fetchSchools() {
       const statsEl = document.getElementById('statsCount');
       if (statsEl) statsEl.innerText = 'Syncing...';
@@ -245,7 +299,7 @@
       }
     }
 
-    // 3. RENDER MARKERS & MINIMALIST LIST
+    // 3. RENDER LFC LOGO MARKERS & MINIMALIST LIST
     function render(filtered = schools) {
       markerCluster.clearLayers();
       markerLookup = {};
@@ -255,27 +309,36 @@
       document.getElementById('statsCount').innerText = `${filtered.length} locations mapped`;
 
       filtered.forEach(school => {
-        // Minimal Color Scheme: Blue for visited/regular, Pitch Black for unvisited
-        const pinColor = (school.visited || school.regular_visitor) ? '#2563eb' : '#09090b';
+        const isVisited = Boolean(school.visited || school.regular_visitor);
 
+        // Custom LFC Logo Leaflet DivIcon
         const customIcon = L.divIcon({
-          className: 'clean-marker',
-          html: `<div style="background-color: ${pinColor}; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
-          iconSize: [10, 10],
-          iconAnchor: [5, 5]
+          className: 'custom-lfc-icon',
+          html: `
+            <div class="lfc-map-marker ${isVisited ? 'visited' : 'unvisited'}" style="width: 26px; height: 26px;">
+              <img src="logo.png" alt="LFC" />
+            </div>
+          `,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
         });
 
         const marker = L.marker([school.latitude, school.longitude], { icon: customIcon });
 
         const popupContent = `
-          <div class="space-y-1">
-            <p class="font-medium text-xs text-white">${school.name}</p>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <div class="w-5 h-5 rounded bg-zinc-950 p-0.5 border border-zinc-700 flex items-center justify-center shrink-0">
+                <img src="logo.png" alt="LFC" class="w-4 h-4 object-contain" />
+              </div>
+              <p class="font-bold text-xs text-white leading-tight">${school.name}</p>
+            </div>
             <p class="text-[11px] text-zinc-400">${school.area || 'Greater Accra / Eastern'}</p>
-            <div class="flex items-center gap-1.5 pt-1">
-              ${school.visited ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">VISITED</span>' : ''}
-              ${school.regular_visitor ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">REGULAR</span>' : ''}
-              ${school.has_living_waters_singers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">SINGERS</span>' : ''}
-              ${school.has_living_waters_dancers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">DANCERS</span>' : ''}
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              ${school.visited ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono font-semibold">VISITED</span>' : ''}
+              ${school.regular_visitor ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono font-semibold">REGULAR</span>' : ''}
+              ${school.has_living_waters_singers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono font-semibold">SINGERS</span>' : ''}
+              ${school.has_living_waters_dancers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono font-semibold">DANCERS</span>' : ''}
             </div>
             <p class="text-[10px] text-zinc-500 font-mono mt-1">${school.latitude.toFixed(4)}, ${school.longitude.toFixed(4)}</p>
           </div>
@@ -289,11 +352,13 @@
         item.className = 'px-4 py-3 hover:bg-zinc-50 cursor-pointer transition flex items-center justify-between group';
         item.onclick = () => focusSchool(school.id, school.latitude, school.longitude);
         item.innerHTML = `
-          <div>
-            <div class="text-xs font-medium text-zinc-900 group-hover:text-blue-600 transition">${school.name}</div>
-            <div class="text-[11px] text-zinc-400">${school.area || 'Accra'}</div>
+          <div class="min-w-0 pr-2">
+            <div class="text-xs font-semibold text-zinc-900 group-hover:text-blue-600 transition truncate">${school.name}</div>
+            <div class="text-[11px] text-zinc-400 truncate">${school.area || 'Accra'}</div>
           </div>
-          <div class="w-1.5 h-1.5 rounded-full ${school.visited ? 'bg-blue-600' : 'bg-zinc-300'}"></div>
+          <div class="w-5 h-5 rounded-full bg-zinc-950 ${isVisited ? 'border-2 border-blue-500' : 'border border-zinc-300'} flex items-center justify-center p-0.5 shrink-0 shadow-sm">
+            <img src="logo.png" class="w-3 h-3 object-contain" />
+          </div>
         `;
         listEl.appendChild(item);
       });
