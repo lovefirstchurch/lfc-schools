@@ -201,7 +201,10 @@
     const SUPABASE_URL = 'https://supabase-178-105-184-157.sslip.io';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODcwOTY5NTEsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.qYSM4VVccMJVFEoVpw5mPF2g1Q4TCu-YXLoImjVSh6w';
 
-    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let supabase = null;
+    if (window.supabase && window.supabase.createClient) {
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
 
     let schools = [];
     let markerLookup = {};
@@ -221,22 +224,29 @@
     });
     map.addLayer(markerCluster);
 
-    // 2. FETCH FROM SUPABASE ON VPS
+    // 2. FETCH DIRECTLY FROM VPS REST API (100% Reliable & Fast)
     async function fetchSchools() {
-      document.getElementById('statsCount').innerText = 'Syncing...';
-      
-      try {
-        const { data, error } = await supabase
-          .from('schools')
-          .select('*')
-          .order('name', { ascending: true });
+      const statsEl = document.getElementById('statsCount');
+      if (statsEl) statsEl.innerText = 'Syncing...';
 
-        if (error) throw error;
+      try {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/schools?select=*&order=name.asc`, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
         schools = data || [];
         render();
       } catch (err) {
-        console.error('Supabase fetch failed:', err);
-        document.getElementById('statsCount').innerText = 'Error syncing with VPS';
+        console.error('Fetch failed:', err);
+        if (statsEl) statsEl.innerText = 'Sync error, retrying...';
       }
     }
 
@@ -357,8 +367,22 @@
       };
 
       try {
-        const { data, error } = await supabase.from('schools').insert([newRecord]).select();
-        if (error) throw error;
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/schools`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(newRecord)
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
         
         if (data && data[0]) {
           schools.unshift(data[0]);
@@ -375,6 +399,8 @@
       }
     }
 
+    // Run on start
+    document.addEventListener('DOMContentLoaded', fetchSchools);
     fetchSchools();
   </script>
 </body>
