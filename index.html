@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lfc-schools</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Supabase JS Client -->
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+
+  <!-- Leaflet CSS & MarkerCluster CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #map { height: 100vh; width: 100%; z-index: 10; }
+    
+    /* Clean Leaflet Popup Minimalist Styles */
+    .custom-popup .leaflet-popup-content-wrapper {
+      background: #000000;
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 0;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+    .custom-popup .leaflet-popup-tip {
+      background: #000000;
+    }
+    .custom-popup .leaflet-popup-content {
+      margin: 12px 14px;
+      line-height: 1.4;
+    }
+
+    /* Minimalist Cluster Styling */
+    .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large {
+      background-color: rgba(15, 23, 42, 0.2);
+    }
+    .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-weight: 500;
+      font-size: 11px;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+  </style>
+</head>
+<body class="flex h-screen w-screen overflow-hidden bg-white text-zinc-900 antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- SIDEBAR -->
+  <aside class="w-80 lg:w-96 bg-white border-r border-zinc-200 flex flex-col z-20">
+    
+    <!-- Top Header -->
+    <div class="px-5 py-4 border-b border-zinc-200 flex items-center justify-between">
+      <div>
+        <h1 class="text-sm font-semibold tracking-tight uppercase text-zinc-900">lfc-schools</h1>
+        <p class="text-xs text-zinc-400 mt-0.5" id="statsCount">Connecting...</p>
+      </div>
+      <button 
+        onclick="openAddModal()" 
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-black hover:bg-zinc-800 text-white text-xs font-medium rounded-md transition duration-150 shadow-sm"
+      >
+        <svg class="w-3.5 h-3.5 stroke-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path></svg>
+        Add
+      </button>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="p-4 border-b border-zinc-100 bg-zinc-50/70 space-y-2.5">
+      <div class="relative">
+        <input 
+          type="text" 
+          id="searchInput" 
+          oninput="applyFilter()" 
+          placeholder="Search school or area..." 
+          class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-200 rounded-md placeholder-zinc-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
+        />
+        <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <select 
+          id="visitedFilter" 
+          onchange="applyFilter()" 
+          class="text-xs px-2.5 py-1.5 bg-white border border-zinc-200 rounded-md text-zinc-700 focus:outline-none focus:border-blue-600"
+        >
+          <option value="all">Status: All</option>
+          <option value="visited">Visited</option>
+          <option value="unvisited">Not Visited</option>
+          <option value="regular">Regular</option>
+        </select>
+
+        <select 
+          id="groupFilter" 
+          onchange="applyFilter()" 
+          class="text-xs px-2.5 py-1.5 bg-white border border-zinc-200 rounded-md text-zinc-700 focus:outline-none focus:border-blue-600"
+        >
+          <option value="all">Ministry: All</option>
+          <option value="singers">LW Singers</option>
+          <option value="dancers">LW Dancers</option>
+        </select>
+      </div>
+
+      <!-- Minimal Legend & Reload -->
+      <div class="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-600"></span> Visited</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zinc-900"></span> Unvisited</span>
+        </div>
+        <button onclick="fetchSchools()" class="text-zinc-500 hover:text-blue-600 font-medium transition">Refresh</button>
+      </div>
+    </div>
+
+    <!-- School List View -->
+    <div id="schoolsList" class="flex-1 overflow-y-auto divide-y divide-zinc-100">
+      <!-- Generated items -->
+    </div>
+  </aside>
+
+  <!-- MAP CONTAINER -->
+  <main class="flex-1 relative">
+    <div id="map"></div>
+
+    <!-- Floating Minimal Notice -->
+    <div class="absolute bottom-5 right-5 z-20 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-md border border-zinc-200 shadow-sm text-[11px] text-zinc-500 pointer-events-none">
+      Click map to add coordinates
+    </div>
+  </main>
+
+  <!-- MINIMAL ADD SCHOOL MODAL -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-lg border border-zinc-200 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+      <div class="px-5 py-3.5 border-b border-zinc-100 flex justify-between items-center bg-zinc-50">
+        <h3 class="font-medium text-xs tracking-tight uppercase text-zinc-800">Add School</h3>
+        <button onclick="closeAddModal()" class="text-zinc-400 hover:text-zinc-700 text-sm leading-none">&times;</button>
+      </div>
+
+      <form onsubmit="handleFormSubmit(event)" class="p-5 space-y-3.5 text-xs">
+        <div>
+          <label class="block font-medium text-zinc-700 mb-1">School Name</label>
+          <input type="text" id="formName" required placeholder="e.g. Achimota School" class="w-full px-3 py-1.5 border border-zinc-200 rounded-md focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Latitude</label>
+            <input type="number" step="any" id="formLat" required placeholder="5.6282" class="w-full px-3 py-1.5 border border-zinc-200 rounded-md focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block font-medium text-zinc-700 mb-1">Longitude</label>
+            <input type="number" step="any" id="formLng" required placeholder="-0.2127" class="w-full px-3 py-1.5 border border-zinc-200 rounded-md focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-medium text-zinc-700 mb-1">Area / District</label>
+          <input type="text" id="formArea" placeholder="e.g. Legon, Accra" class="w-full px-3 py-1.5 border border-zinc-200 rounded-md focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <label class="flex items-center gap-1.5 cursor-pointer text-zinc-600">
+            <input type="checkbox" id="formVisited" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> Visited
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-zinc-600">
+            <input type="checkbox" id="formRegular" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> Regular
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-zinc-600">
+            <input type="checkbox" id="formSingers" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> LW Singers
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-zinc-600">
+            <input type="checkbox" id="formDancers" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> LW Dancers
+          </label>
+        </div>
+
+        <div class="flex gap-2 pt-3 border-t border-zinc-100">
+          <button type="button" onclick="closeAddModal()" class="flex-1 py-1.5 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 rounded-md transition">Cancel</button>
+          <button type="submit" id="saveBtn" class="flex-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow-sm transition">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Leaflet & MarkerCluster JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <script>
+    // ----------------------------------------------------
+    // SUPABASE VPS (Dokploy) CONFIGURATION
+    // ----------------------------------------------------
+    const SUPABASE_URL = 'https://api.your-dokploy-domain.com'; // Replace with your Dokploy URL
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';        // Replace with your anon key
+
+    const supabase = (SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let schools = [];
+    let markerLookup = {};
+
+    // 1. MINIMAL MONOCHROME BASEMAP (CartoDB Light)
+    const map = L.map('map', { zoomControl: false }).setView([5.65, -0.15], 11);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap, © CARTO',
+      maxZoom: 19
+    }).addTo(map);
+
+    const markerCluster = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 35
+    });
+    map.addLayer(markerCluster);
+
+    // 2. FETCH FROM SUPABASE / LOCALSTORAGE FALLBACK
+    async function fetchSchools() {
+      document.getElementById('statsCount').innerText = 'Syncing...';
+      
+      if (supabase) {
+        try {
+          const { data, error } = await supabase
+            .from('schools')
+            .select('*')
+            .order('name', { ascending: true });
+
+          if (error) throw error;
+          schools = data || [];
+          render();
+          return;
+        } catch (err) {
+          console.warn('Supabase fetch failed, checking local state:', err);
+        }
+      }
+
+      // Local fallback if credentials are not yet entered
+      const local = localStorage.getItem('lfc_schools_data');
+      if (local) {
+        schools = JSON.parse(local);
+      } else {
+        // Fallback default set from initial CSV
+        schools = [
+          { id: '1', name: 'Achimota School', area: 'Achimota', latitude: 5.6282, longitude: -0.2127, visited: true, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false },
+          { id: '2', name: 'Presec Legon', area: 'Legon', latitude: 5.6626, longitude: -0.1763, visited: true, regular_visitor: true, has_living_waters_singers: true, has_living_waters_dancers: false },
+          { id: '3', name: 'West Africa SHS', area: 'Adenta', latitude: 5.7057, longitude: -0.1736, visited: true, regular_visitor: true, has_living_waters_singers: false, has_living_waters_dancers: true },
+          { id: '4', name: 'Accra Academy High School', area: 'Kaneshie', latitude: 5.5715, longitude: -0.2438, visited: true, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false },
+          { id: '5', name: 'Holy Trinity Cathedral SHS', area: 'High Street', latitude: 5.5414, longitude: -0.2059, visited: false, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false },
+          { id: '6', name: 'Tema SHS', area: 'Tema', latitude: 5.6536, longitude: 0.0257, visited: false, regular_visitor: false, has_living_waters_singers: false, has_living_waters_dancers: false }
+        ];
+        localStorage.setItem('lfc_schools_data', JSON.stringify(schools));
+      }
+      render();
+    }
+
+    // 3. RENDER MARKERS & MINIMALIST LIST
+    function render(filtered = schools) {
+      markerCluster.clearLayers();
+      markerLookup = {};
+      const listEl = document.getElementById('schoolsList');
+      listEl.innerHTML = '';
+
+      document.getElementById('statsCount').innerText = `${filtered.length} locations`;
+
+      filtered.forEach(school => {
+        // Minimal Color Scheme: Blue for visited/regular, Pitch Black for unvisited
+        const pinColor = (school.visited || school.regular_visitor) ? '#2563eb' : '#09090b';
+
+        const customIcon = L.divIcon({
+          className: 'clean-marker',
+          html: `<div style="background-color: ${pinColor}; width: 10px; height: 10px; border-radius: 50%; border: 2px solid white; box-shadow: 0 1px 4px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [10, 10],
+          iconAnchor: [5, 5]
+        });
+
+        const marker = L.marker([school.latitude, school.longitude], { icon: customIcon });
+
+        const popupContent = `
+          <div class="space-y-1">
+            <p class="font-medium text-xs text-white">${school.name}</p>
+            <p class="text-[11px] text-zinc-400">${school.area || 'Location'}</p>
+            <div class="flex items-center gap-1.5 pt-1">
+              ${school.visited ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-900/60 text-blue-300 font-mono">VISITED</span>' : ''}
+              ${school.regular_visitor ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">REGULAR</span>' : ''}
+              ${school.has_living_waters_singers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">SINGERS</span>' : ''}
+              ${school.has_living_waters_dancers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono">DANCERS</span>' : ''}
+            </div>
+          </div>
+        `;
+        marker.bindPopup(popupContent, { className: 'custom-popup', closeButton: false });
+        markerCluster.addLayer(marker);
+        markerLookup[school.id] = marker;
+
+        // Sidebar Minimal List Item
+        const item = document.createElement('div');
+        item.className = 'px-4 py-3 hover:bg-zinc-50 cursor-pointer transition flex items-center justify-between group';
+        item.onclick = () => focusSchool(school.id, school.latitude, school.longitude);
+        item.innerHTML = `
+          <div>
+            <div class="text-xs font-medium text-zinc-900 group-hover:text-blue-600 transition">${school.name}</div>
+            <div class="text-[11px] text-zinc-400">${school.area || 'Accra'}</div>
+          </div>
+          <div class="w-1.5 h-1.5 rounded-full ${school.visited ? 'bg-blue-600' : 'bg-zinc-300'}"></div>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function focusSchool(id, lat, lng) {
+      map.setView([lat, lng], 15, { animate: true });
+      const marker = markerLookup[id];
+      if (marker) {
+        markerCluster.zoomToShowLayer(marker, () => {
+          marker.openPopup();
+        });
+      }
+    }
+
+    // 4. FILTER
+    function applyFilter() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      const visitedMode = document.getElementById('visitedFilter').value;
+      const groupMode = document.getElementById('groupFilter').value;
+
+      const filtered = schools.filter(s => {
+        const matchesQuery = s.name.toLowerCase().includes(query) || (s.area && s.area.toLowerCase().includes(query));
+        
+        let matchesVisit = true;
+        if (visitedMode === 'visited') matchesVisit = s.visited;
+        if (visitedMode === 'unvisited') matchesVisit = !s.visited;
+        if (visitedMode === 'regular') matchesVisit = s.regular_visitor;
+
+        let matchesGroup = true;
+        if (groupMode === 'singers') matchesGroup = s.has_living_waters_singers;
+        if (groupMode === 'dancers') matchesGroup = s.has_living_waters_dancers;
+
+        return matchesQuery && matchesVisit && matchesGroup;
+      });
+
+      render(filtered);
+    }
+
+    // 5. MAP CLICK FOR COORDINATES
+    map.on('click', (e) => {
+      document.getElementById('formLat').value = e.latlng.lat.toFixed(6);
+      document.getElementById('formLng').value = e.latlng.lng.toFixed(6);
+      openAddModal();
+    });
+
+    function openAddModal() { document.getElementById('addModal').classList.remove('hidden'); }
+    function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
+
+    // 6. SAVE RECORD
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.innerText = 'Saving...';
+      saveBtn.disabled = true;
+
+      const newRecord = {
+        id: crypto.randomUUID(),
+        name: document.getElementById('formName').value,
+        area: document.getElementById('formArea').value || null,
+        latitude: parseFloat(document.getElementById('formLat').value),
+        longitude: parseFloat(document.getElementById('formLng').value),
+        visited: document.getElementById('formVisited').checked,
+        regular_visitor: document.getElementById('formRegular').checked,
+        has_living_waters_singers: document.getElementById('formSingers').checked,
+        has_living_waters_dancers: document.getElementById('formDancers').checked
+      };
+
+      if (supabase) {
+        try {
+          const { data, error } = await supabase.from('schools').insert([newRecord]).select();
+          if (error) throw error;
+          if (data && data[0]) newRecord.id = data[0].id;
+        } catch (err) {
+          alert('Supabase error: ' + err.message);
+        }
+      }
+
+      schools.unshift(newRecord);
+      localStorage.setItem('lfc_schools_data', JSON.stringify(schools));
+      closeAddModal();
+      render();
+      focusSchool(newRecord.id, newRecord.latitude, newRecord.longitude);
+      
+      saveBtn.innerText = 'Save';
+      saveBtn.disabled = false;
+      e.target.reset();
+    }
+
+    fetchSchools();
+  </script>
+</body>
+</html>
