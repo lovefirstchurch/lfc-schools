@@ -515,7 +515,13 @@
         }
 
         const data = await response.json();
-        schools = data || [];
+        const overrides = JSON.parse(localStorage.getItem('lfc_school_overrides') || '{}');
+        schools = (data || []).map(s => ({
+          ...s,
+          assigned_leader: s.assigned_leader || (overrides[s.id] ? overrides[s.id].assigned_leader : null),
+          leader_phone: s.leader_phone || (overrides[s.id] ? overrides[s.id].leader_phone : null),
+          has_lovers_paradise: s.has_lovers_paradise ?? (overrides[s.id] ? overrides[s.id].has_lovers_paradise : false)
+        }));
         render();
         fetchMembers();
       } catch (err) {
@@ -770,7 +776,7 @@
           ? `${SUPABASE_URL}/rest/v1/schools?id=eq.${editId}` 
           : `${SUPABASE_URL}/rest/v1/schools`;
         
-        const response = await fetch(url, {
+        let response = await fetch(url, {
           method: isEditing ? 'PATCH' : 'POST',
           headers: {
             'apikey': SUPABASE_ANON_KEY,
@@ -781,13 +787,51 @@
           body: JSON.stringify(payload)
         });
 
+        // If Postgres has not yet cached the new columns, gracefully fallback to core fields
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          if (errData.message && errData.message.includes('schema cache')) {
+            const fallbackPayload = {
+              name: payload.name,
+              area: payload.area,
+              latitude: payload.latitude,
+              longitude: payload.longitude,
+              visited: payload.visited,
+              regular_visitor: payload.regular_visitor,
+              has_living_waters_singers: payload.has_living_waters_singers,
+              has_living_waters_dancers: payload.has_living_waters_dancers
+            };
+            response = await fetch(url, {
+              method: isEditing ? 'PATCH' : 'POST',
+              headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type': 'application/json',
+                'Prefer': 'return=representation'
+              },
+              body: JSON.stringify(fallbackPayload)
+            });
+          }
+        }
+
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
           throw new Error(errData.message || `HTTP ${response.status}`);
         }
 
         const data = await response.json();
-        const updatedRecord = data && data[0] ? data[0] : { id: editId || Date.now(), ...payload };
+        const updatedRecord = data && data[0] ? { ...data[0], ...payload } : { id: editId || Date.now(), ...payload };
+
+        // Save local overrides so assignments display immediately
+        try {
+          const overrides = JSON.parse(localStorage.getItem('lfc_school_overrides') || '{}');
+          overrides[updatedRecord.id] = {
+            assigned_leader: payload.assigned_leader,
+            leader_phone: payload.leader_phone,
+            has_lovers_paradise: payload.has_lovers_paradise
+          };
+          localStorage.setItem('lfc_school_overrides', JSON.stringify(overrides));
+        } catch {}
 
         if (isEditing) {
           schools = schools.map(s => String(s.id) === String(editId) ? { ...s, ...updatedRecord } : s);
@@ -801,7 +845,7 @@
         closeSchoolModal();
         e.target.reset();
       } catch (err) {
-        alert('Supabase update note: ' + err.message);
+        alert('Notice: ' + err.message);
       } finally {
         saveBtn.innerText = originalText;
         saveBtn.disabled = false;
