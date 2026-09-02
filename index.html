@@ -146,7 +146,7 @@
           type="text" 
           id="searchInput" 
           oninput="applyFilter()" 
-          placeholder="Search school, area, or leader..." 
+          placeholder="Search school, area, or person..." 
           class="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-200 rounded-md placeholder-zinc-400 focus:outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition"
         />
         <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -170,7 +170,7 @@
           onchange="applyFilter()" 
           class="px-2 py-1.5 bg-white border border-zinc-200 rounded-md text-zinc-700 focus:outline-none focus:border-blue-600 truncate"
         >
-          <option value="all">Leaders: All</option>
+          <option value="all">People: All</option>
           <option value="assigned">Assigned</option>
           <option value="unassigned">Unassigned</option>
         </select>
@@ -181,8 +181,9 @@
           class="px-2 py-1.5 bg-white border border-zinc-200 rounded-md text-zinc-700 focus:outline-none focus:border-blue-600 truncate"
         >
           <option value="all">Ministry: All</option>
-          <option value="singers">LW Singers</option>
-          <option value="dancers">LW Dancers</option>
+          <option value="lws">LWS (Singers)</option>
+          <option value="lwd">LWD (Dancers)</option>
+          <option value="lp">LP (Praises)</option>
         </select>
       </div>
 
@@ -244,14 +245,14 @@
       </button>
     </div>
 
-    <!-- Floating Minimal Notice -->
+    <!-- Floating Notice -->
     <div class="absolute bottom-5 right-5 z-20 bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-lg border border-zinc-200 shadow-md text-[11px] font-medium text-zinc-600 pointer-events-none hidden sm:flex items-center gap-2">
       <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
       Click map to add coordinates
     </div>
   </main>
 
-  <!-- ADD / EDIT SCHOOL & ASSIGN LEADER MODAL -->
+  <!-- ADD / EDIT SCHOOL & ASSIGN PERSON MODAL -->
   <div id="schoolModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-[3px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white w-full max-w-md rounded-2xl border border-zinc-200 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto">
       <!-- Modal Header -->
@@ -291,53 +292,65 @@
           <input type="text" id="formArea" placeholder="e.g. Legon, Accra / Eastern Region" class="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none text-xs" />
         </div>
 
-        <!-- Leader / Outreach Assignment Section -->
+        <!-- Person / Leader Assignment Section (Queried from Members & Auto-suggest) -->
         <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="font-bold text-blue-900 flex items-center gap-1.5">
               <svg class="w-3.5 h-3.5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-              Assigned Leader / Contact Person
+              Assigned Person / Leader
             </span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[11px] font-medium text-zinc-600 mb-1">Leader Name</label>
-              <input type="text" id="formLeaderName" placeholder="e.g. Ps. Kwame Mensah" class="w-full px-2.5 py-1.5 bg-white border border-zinc-200 rounded-md focus:border-blue-600 focus:outline-none text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-zinc-600 mb-1">Role / Ministry</label>
-              <select id="formLeaderRole" class="w-full px-2.5 py-1.5 bg-white border border-zinc-200 rounded-md focus:border-blue-600 focus:outline-none text-xs">
-                <option value="">Select Role...</option>
-                <option value="Governor">Governor</option>
-                <option value="Resident Pastor">Resident Pastor</option>
-                <option value="Fellowship Leader">Fellowship Leader</option>
-                <option value="Outreach Rep">Outreach Rep</option>
-                <option value="LW Singers Lead">LW Singers Lead</option>
-                <option value="LW Dancers Lead">LW Dancers Lead</option>
-              </select>
-            </div>
+            <span class="text-[10px] text-blue-600 font-medium" id="membersCountHint">Search member...</span>
           </div>
 
           <div>
-            <label class="block text-[11px] font-medium text-zinc-600 mb-1">Phone / WhatsApp Number</label>
-            <input type="text" id="formLeaderPhone" placeholder="e.g. +233 50 123 4567" class="w-full px-2.5 py-1.5 bg-white border border-zinc-200 rounded-md focus:border-blue-600 focus:outline-none text-xs" />
+            <label class="block text-[11px] font-medium text-zinc-700 mb-1">Member / Leader Name</label>
+            <input 
+              type="text" 
+              id="formLeaderName" 
+              list="membersDatalist"
+              oninput="handleMemberSelection(this.value)"
+              placeholder="Start typing or select a member..." 
+              class="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg focus:border-blue-600 focus:ring-1 focus:ring-blue-600 focus:outline-none text-xs" 
+            />
+            <datalist id="membersDatalist">
+              <!-- Dynamically populated from members / database -->
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-700 mb-1">Phone / WhatsApp Number</label>
+            <input type="text" id="formLeaderPhone" placeholder="e.g. +233 50 123 4567" class="w-full px-3 py-2 bg-white border border-zinc-200 rounded-lg focus:border-blue-600 focus:outline-none text-xs" />
           </div>
         </div>
 
-        <!-- Outreach Status -->
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <label class="flex items-center gap-2 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-100 transition">
-            <input type="checkbox" id="formVisited" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> Visited
+        <!-- 3 Ministries Section: LWS, LWD, LP -->
+        <div>
+          <label class="block font-semibold text-zinc-700 mb-1.5">Ministries Present</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="flex items-center gap-1.5 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-200/80 transition">
+              <input type="checkbox" id="formLWS" class="rounded border-zinc-300 text-blue-600 focus:ring-0" />
+              <span class="font-medium text-[11px]">LWS (Singers)</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-200/80 transition">
+              <input type="checkbox" id="formLWD" class="rounded border-zinc-300 text-purple-600 focus:ring-0" />
+              <span class="font-medium text-[11px]">LWD (Dancers)</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-200/80 transition">
+              <input type="checkbox" id="formLP" class="rounded border-zinc-300 text-amber-600 focus:ring-0" />
+              <span class="font-medium text-[11px]">LP (Praises)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Visit Status -->
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <label class="flex items-center gap-2 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-200/80 transition">
+            <input type="checkbox" id="formVisited" class="rounded border-zinc-300 text-blue-600 focus:ring-0" />
+            <span class="font-medium">Visited</span>
           </label>
-          <label class="flex items-center gap-2 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-100 transition">
-            <input type="checkbox" id="formRegular" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> Regular Visit
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-100 transition">
-            <input type="checkbox" id="formSingers" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> LW Singers
-          </label>
-          <label class="flex items-center gap-2 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-100 transition">
-            <input type="checkbox" id="formDancers" class="rounded border-zinc-300 text-blue-600 focus:ring-0" /> LW Dancers
+          <label class="flex items-center gap-2 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-200/80 transition">
+            <input type="checkbox" id="formRegular" class="rounded border-zinc-300 text-blue-600 focus:ring-0" />
+            <span class="font-medium">Regular Visit</span>
           </label>
         </div>
 
@@ -362,10 +375,12 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3ODcwOTY5NTEsImV4cCI6MTg5MzQ1NjAwMCwicm9sZSI6ImFub24iLCJpc3MiOiJzdXBhYmFzZSJ9.qYSM4VVccMJVFEoVpw5mPF2g1Q4TCu-YXLoImjVSh6w';
 
     let schools = [];
+    let membersList = [];
+    let memberMap = {}; // name -> phone lookup
     let markerLookup = {};
-    let isSidebarOpen = window.innerWidth >= 768; // open on desktop by default
+    let isSidebarOpen = window.innerWidth >= 768;
 
-    // 1. FREE BASEMAP TILES (No API key required)
+    // 1. FREE BASEMAP TILES
     const map = L.map('map', { zoomControl: false }).setView([5.65, -0.15], 11);
     L.control.zoom({ position: 'topright' }).addTo(map);
 
@@ -384,7 +399,6 @@
       maxZoom: 19
     });
 
-    // Basemap Layer Switcher Control
     L.control.layers({
       'Standard Map': osm,
       'Humanitarian Map': osmHot,
@@ -409,7 +423,6 @@
       }
 
       if (window.innerWidth < 768) {
-        // Mobile view
         if (isSidebarOpen) {
           sidebar.classList.remove('-translate-x-full');
           backdrop.classList.remove('hidden');
@@ -418,7 +431,6 @@
           backdrop.classList.add('hidden');
         }
       } else {
-        // Desktop view
         if (isSidebarOpen) {
           sidebar.classList.remove('md:hidden');
           sidebar.classList.remove('-translate-x-full');
@@ -430,7 +442,62 @@
       }
     }
 
-    // 3. FETCH SCHOOLS FROM SUPABASE VPS
+    // 3. FETCH MEMBERS & LEADERS FOR AUTO-QUERY
+    async function fetchMembers() {
+      try {
+        // Attempt query from database tables
+        for (const endpoint of ['lfc_members', 'members', 'people']) {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}?select=*&limit=500`, {
+            headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.length > 0) {
+              data.forEach(m => {
+                const fullName = `${m.first_name || ''} ${m.last_name || ''}`.trim() || m.name || m.full_name;
+                const phone = m.phone_number || m.phone || m.alt_phone_number || '';
+                if (fullName) {
+                  memberMap[fullName.toLowerCase()] = phone;
+                  if (!membersList.includes(fullName)) membersList.push(fullName);
+                }
+              });
+              break;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Members fetch fallback:', e);
+      }
+
+      // Also harvest from currently mapped schools
+      schools.forEach(s => {
+        if (s.assigned_leader) {
+          const name = s.assigned_leader.trim();
+          if (!membersList.includes(name)) membersList.push(name);
+          if (s.leader_phone) memberMap[name.toLowerCase()] = s.leader_phone;
+        }
+      });
+
+      // Populate Datalist
+      const dl = document.getElementById('membersDatalist');
+      if (dl) {
+        dl.innerHTML = membersList.sort().map(m => `<option value="${m}">${memberMap[m.toLowerCase()] ? '📞 ' + memberMap[m.toLowerCase()] : ''}</option>`).join('');
+      }
+      const hint = document.getElementById('membersCountHint');
+      if (hint && membersList.length > 0) {
+        hint.innerText = `${membersList.length} members available`;
+      }
+    }
+
+    function handleMemberSelection(val) {
+      if (!val) return;
+      const phone = memberMap[val.trim().toLowerCase()];
+      if (phone && !document.getElementById('formLeaderPhone').value) {
+        document.getElementById('formLeaderPhone').value = phone;
+      }
+    }
+
+    // 4. FETCH SCHOOLS FROM SUPABASE VPS
     async function fetchSchools() {
       const statsEl = document.getElementById('statsCount');
       if (statsEl) statsEl.innerText = 'Syncing...';
@@ -450,13 +517,14 @@
         const data = await response.json();
         schools = data || [];
         render();
+        fetchMembers();
       } catch (err) {
         console.error('Fetch failed:', err);
         if (statsEl) statsEl.innerText = 'Sync error, retrying...';
       }
     }
 
-    // 4. RENDER MARKERS & SIDEBAR LIST
+    // 5. RENDER MARKERS & SIDEBAR LIST
     function render(filtered = schools) {
       markerCluster.clearLayers();
       markerLookup = {};
@@ -471,6 +539,9 @@
       filtered.forEach(school => {
         const isVisited = Boolean(school.visited || school.regular_visitor);
         const hasLeader = Boolean(school.assigned_leader);
+        const hasLWS = Boolean(school.has_living_waters_singers);
+        const hasLWD = Boolean(school.has_living_waters_dancers);
+        const hasLP = Boolean(school.has_living_praises);
 
         // Custom LFC Logo Leaflet DivIcon
         const customIcon = L.divIcon({
@@ -486,7 +557,7 @@
 
         const marker = L.marker([school.latitude, school.longitude], { icon: customIcon });
 
-        // Clean WhatsApp/Phone sanitizer
+        // Clean WhatsApp/Phone link
         const cleanPhone = (school.leader_phone || '').replace(/[^0-9+]/g, '');
         const waLink = cleanPhone ? (cleanPhone.startsWith('+') ? cleanPhone.replace('+', '') : `233${cleanPhone.replace(/^0/, '')}`) : '';
 
@@ -501,24 +572,24 @@
             
             <p class="text-[11px] text-zinc-400">${school.area || 'Greater Accra / Eastern'}</p>
             
-            <!-- Tags -->
-            <div class="flex flex-wrap items-center gap-1.5">
+            <!-- Tags & 3 Ministries -->
+            <div class="flex flex-wrap items-center gap-1">
               ${school.visited ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-900/70 text-blue-300 font-mono font-semibold">VISITED</span>' : ''}
               ${school.regular_visitor ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono font-semibold">REGULAR</span>' : ''}
-              ${school.has_living_waters_singers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono font-semibold">SINGERS</span>' : ''}
-              ${school.has_living_waters_dancers ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 font-mono font-semibold">DANCERS</span>' : ''}
+              ${hasLWS ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-800/60 font-mono font-semibold">LWS</span>' : ''}
+              ${hasLWD ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60 font-mono font-semibold">LWD</span>' : ''}
+              ${hasLP ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800/60 font-mono font-semibold">LP</span>' : ''}
             </div>
 
-            <!-- Assigned Leader Card -->
+            <!-- Assigned Person Card -->
             <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-2 mt-1 space-y-1">
               <div class="flex items-center justify-between text-[11px]">
-                <span class="text-zinc-400">Assigned Leader:</span>
+                <span class="text-zinc-400">Assigned Person:</span>
                 ${hasLeader 
                   ? `<span class="font-bold text-blue-400">${school.assigned_leader}</span>` 
                   : `<span class="text-zinc-500 italic">None</span>`
                 }
               </div>
-              ${school.leader_role ? `<div class="text-[10px] text-zinc-400">Role: <span class="text-white">${school.leader_role}</span></div>` : ''}
               
               ${school.leader_phone ? `
                 <div class="flex items-center gap-1.5 pt-1">
@@ -539,7 +610,7 @@
                 onclick="openEditModal('${school.id}')" 
                 class="text-blue-400 hover:text-blue-300 font-bold transition flex items-center gap-0.5"
               >
-                ✏️ Edit / Assign Leader
+                ✏️ Edit / Assign
               </button>
             </div>
           </div>
@@ -560,6 +631,12 @@
               <span>${school.area || 'Accra'}</span>
               ${hasLeader ? `<span class="text-[10px] font-medium text-blue-700 bg-blue-50 border border-blue-100 px-1 rounded">👤 ${school.assigned_leader}</span>` : ''}
             </div>
+            <!-- Ministry mini badges in list -->
+            <div class="flex items-center gap-1 mt-1">
+              ${hasLWS ? '<span class="text-[9px] px-1 py-0.2 rounded bg-sky-100 text-sky-800 font-mono font-bold">LWS</span>' : ''}
+              ${hasLWD ? '<span class="text-[9px] px-1 py-0.2 rounded bg-purple-100 text-purple-800 font-mono font-bold">LWD</span>' : ''}
+              ${hasLP ? '<span class="text-[9px] px-1 py-0.2 rounded bg-amber-100 text-amber-800 font-mono font-bold">LP</span>' : ''}
+            </div>
           </div>
           <div class="w-5 h-5 rounded-full bg-zinc-950 ${isVisited ? 'border-2 border-blue-500' : 'border border-zinc-300'} flex items-center justify-center p-0.5 shrink-0 shadow-sm">
             <img src="logo.png" class="w-3 h-3 object-contain" />
@@ -578,11 +655,11 @@
         });
       }
       if (window.innerWidth < 768) {
-        toggleSidebar(false); // auto-collapse sidebar on mobile after clicking school
+        toggleSidebar(false);
       }
     }
 
-    // 5. FILTER FUNCTIONALITY
+    // 6. FILTER FUNCTIONALITY (3 Ministries: LWS, LWD, LP)
     function applyFilter() {
       const query = document.getElementById('searchInput').value.toLowerCase();
       const visitedMode = document.getElementById('visitedFilter').value;
@@ -592,8 +669,7 @@
       const filtered = schools.filter(s => {
         const matchesQuery = s.name.toLowerCase().includes(query) ||
           (s.area && s.area.toLowerCase().includes(query)) ||
-          (s.assigned_leader && s.assigned_leader.toLowerCase().includes(query)) ||
-          (s.leader_role && s.leader_role.toLowerCase().includes(query));
+          (s.assigned_leader && s.assigned_leader.toLowerCase().includes(query));
         
         let matchesVisit = true;
         if (visitedMode === 'visited') matchesVisit = Boolean(s.visited);
@@ -605,8 +681,9 @@
         if (leaderMode === 'unassigned') matchesLeader = !s.assigned_leader;
 
         let matchesGroup = true;
-        if (groupMode === 'singers') matchesGroup = Boolean(s.has_living_waters_singers);
-        if (groupMode === 'dancers') matchesGroup = Boolean(s.has_living_waters_dancers);
+        if (groupMode === 'lws') matchesGroup = Boolean(s.has_living_waters_singers);
+        if (groupMode === 'lwd') matchesGroup = Boolean(s.has_living_waters_dancers);
+        if (groupMode === 'lp') matchesGroup = Boolean(s.has_living_praises);
 
         return matchesQuery && matchesVisit && matchesLeader && matchesGroup;
       });
@@ -614,12 +691,12 @@
       render(filtered);
     }
 
-    // 6. MAP CLICK TO CAPTURE COORDINATES
+    // 7. MAP CLICK FOR COORDINATES
     map.on('click', (e) => {
       openAddModal(e.latlng.lat, e.latlng.lng);
     });
 
-    // 7. MODAL CONTROLS (Add & Edit)
+    // 8. MODAL CONTROLS (Add & Edit)
     function openAddModal(lat = '', lng = '') {
       document.getElementById('modalTitle').innerText = 'Add School';
       document.getElementById('editSchoolId').value = '';
@@ -628,12 +705,12 @@
       document.getElementById('formLat').value = lat ? Number(lat).toFixed(6) : '';
       document.getElementById('formLng').value = lng ? Number(lng).toFixed(6) : '';
       document.getElementById('formLeaderName').value = '';
-      document.getElementById('formLeaderRole').value = '';
       document.getElementById('formLeaderPhone').value = '';
       document.getElementById('formVisited').checked = false;
       document.getElementById('formRegular').checked = false;
-      document.getElementById('formSingers').checked = false;
-      document.getElementById('formDancers').checked = false;
+      document.getElementById('formLWS').checked = false;
+      document.getElementById('formLWD').checked = false;
+      document.getElementById('formLP').checked = false;
       document.getElementById('saveBtn').innerText = 'Save to VPS';
       document.getElementById('schoolModal').classList.remove('hidden');
     }
@@ -642,19 +719,19 @@
       const s = schools.find(item => String(item.id) === String(schoolId));
       if (!s) return;
 
-      document.getElementById('modalTitle').innerText = 'Edit School & Assign Leader';
+      document.getElementById('modalTitle').innerText = 'Edit School & Assign Person';
       document.getElementById('editSchoolId').value = s.id;
       document.getElementById('formName').value = s.name || '';
       document.getElementById('formArea').value = s.area || '';
       document.getElementById('formLat').value = s.latitude || '';
       document.getElementById('formLng').value = s.longitude || '';
       document.getElementById('formLeaderName').value = s.assigned_leader || '';
-      document.getElementById('formLeaderRole').value = s.leader_role || '';
       document.getElementById('formLeaderPhone').value = s.leader_phone || '';
       document.getElementById('formVisited').checked = Boolean(s.visited);
       document.getElementById('formRegular').checked = Boolean(s.regular_visitor);
-      document.getElementById('formSingers').checked = Boolean(s.has_living_waters_singers);
-      document.getElementById('formDancers').checked = Boolean(s.has_living_waters_dancers);
+      document.getElementById('formLWS').checked = Boolean(s.has_living_waters_singers);
+      document.getElementById('formLWD').checked = Boolean(s.has_living_waters_dancers);
+      document.getElementById('formLP').checked = Boolean(s.has_living_praises);
       document.getElementById('saveBtn').innerText = 'Update School';
       document.getElementById('schoolModal').classList.remove('hidden');
     }
@@ -663,7 +740,7 @@
       document.getElementById('schoolModal').classList.add('hidden');
     }
 
-    // 8. SAVE OR UPDATE RECORD
+    // 9. SAVE OR UPDATE RECORD
     async function handleFormSubmit(e) {
       e.preventDefault();
       const saveBtn = document.getElementById('saveBtn');
@@ -679,10 +756,10 @@
         longitude: parseFloat(document.getElementById('formLng').value),
         visited: document.getElementById('formVisited').checked,
         regular_visitor: document.getElementById('formRegular').checked,
-        has_living_waters_singers: document.getElementById('formSingers').checked,
-        has_living_waters_dancers: document.getElementById('formDancers').checked,
+        has_living_waters_singers: document.getElementById('formLWS').checked,
+        has_living_waters_dancers: document.getElementById('formLWD').checked,
+        has_living_praises: document.getElementById('formLP').checked,
         assigned_leader: document.getElementById('formLeaderName').value.trim() || null,
-        leader_role: document.getElementById('formLeaderRole').value.trim() || null,
         leader_phone: document.getElementById('formLeaderPhone').value.trim() || null
       };
 
@@ -718,6 +795,7 @@
         }
 
         render();
+        fetchMembers();
         focusSchool(updatedRecord.id, updatedRecord.latitude, updatedRecord.longitude);
         closeSchoolModal();
         e.target.reset();
