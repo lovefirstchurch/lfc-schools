@@ -183,7 +183,7 @@
           <option value="all">Ministry: All</option>
           <option value="lws">LWS (Singers)</option>
           <option value="lwd">LWD (Dancers)</option>
-          <option value="lp">LP (Praises)</option>
+          <option value="lp">LP (Lovers Paradise)</option>
         </select>
       </div>
 
@@ -337,7 +337,7 @@
             </label>
             <label class="flex items-center gap-1.5 cursor-pointer text-zinc-700 bg-zinc-50 hover:bg-zinc-100 p-2 rounded-lg border border-zinc-200/80 transition">
               <input type="checkbox" id="formLP" class="rounded border-zinc-300 text-amber-600 focus:ring-0" />
-              <span class="font-medium text-[11px]">LP (Praises)</span>
+              <span class="font-medium text-[11px]">LP (Lovers Paradise)</span>
             </label>
           </div>
         </div>
@@ -541,7 +541,7 @@
         const hasLeader = Boolean(school.assigned_leader);
         const hasLWS = Boolean(school.has_living_waters_singers);
         const hasLWD = Boolean(school.has_living_waters_dancers);
-        const hasLP = Boolean(school.has_living_praises);
+        const hasLP = Boolean(school.has_lovers_paradise || school.has_living_praises);
 
         // Custom LFC Logo Leaflet DivIcon
         const customIcon = L.divIcon({
@@ -683,7 +683,7 @@
         let matchesGroup = true;
         if (groupMode === 'lws') matchesGroup = Boolean(s.has_living_waters_singers);
         if (groupMode === 'lwd') matchesGroup = Boolean(s.has_living_waters_dancers);
-        if (groupMode === 'lp') matchesGroup = Boolean(s.has_living_praises);
+        if (groupMode === 'lp') matchesGroup = Boolean(s.has_lovers_paradise || s.has_living_praises);
 
         return matchesQuery && matchesVisit && matchesLeader && matchesGroup;
       });
@@ -731,7 +731,7 @@
       document.getElementById('formRegular').checked = Boolean(s.regular_visitor);
       document.getElementById('formLWS').checked = Boolean(s.has_living_waters_singers);
       document.getElementById('formLWD').checked = Boolean(s.has_living_waters_dancers);
-      document.getElementById('formLP').checked = Boolean(s.has_living_praises);
+      document.getElementById('formLP').checked = Boolean(s.has_lovers_paradise || s.has_living_praises);
       document.getElementById('saveBtn').innerText = 'Update School';
       document.getElementById('schoolModal').classList.remove('hidden');
     }
@@ -758,6 +758,7 @@
         regular_visitor: document.getElementById('formRegular').checked,
         has_living_waters_singers: document.getElementById('formLWS').checked,
         has_living_waters_dancers: document.getElementById('formLWD').checked,
+        has_lovers_paradise: document.getElementById("formLP").checked,
         has_living_praises: document.getElementById('formLP').checked,
         assigned_leader: document.getElementById('formLeaderName').value.trim() || null,
         leader_phone: document.getElementById('formLeaderPhone').value.trim() || null

@@ -13,6 +13,7 @@ create table if not exists public.schools (
   is_junior_high boolean default false,
   has_living_waters_singers boolean default false,
   has_living_waters_dancers boolean default false,
+  has_lovers_paradise boolean default false,
   has_living_praises boolean default false,
   assigned_leader text,
   leader_phone text,
@@ -21,6 +22,7 @@ create table if not exists public.schools (
 );
 
 -- Migration columns for existing database
+alter table public.schools add column if not exists has_lovers_paradise boolean default false;
 alter table public.schools add column if not exists has_living_praises boolean default false;
 alter table public.schools add column if not exists assigned_leader text;
 alter table public.schools add column if not exists leader_phone text;
