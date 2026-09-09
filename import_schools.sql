@@ -18,7 +18,12 @@ create table if not exists public.schools (
   assigned_leader text,
   leader_phone text,
   leader_role text,
-  leader_notes text
+  leader_notes text,
+  short_notes text,
+  shacenta_assigned text,
+  shacenta_phone text,
+  a_force_assigned text,
+  a_force_phone text
 );
 
 -- Migration columns for existing database
@@ -28,6 +33,11 @@ alter table public.schools add column if not exists assigned_leader text;
 alter table public.schools add column if not exists leader_phone text;
 alter table public.schools add column if not exists leader_role text;
 alter table public.schools add column if not exists leader_notes text;
+alter table public.schools add column if not exists short_notes text;
+alter table public.schools add column if not exists shacenta_assigned text;
+alter table public.schools add column if not exists shacenta_phone text;
+alter table public.schools add column if not exists a_force_assigned text;
+alter table public.schools add column if not exists a_force_phone text;
 
 alter table public.schools enable row level security;
 
